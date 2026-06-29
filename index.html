@@ -1,0 +1,2005 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>XanderSuite HRMS — Leave Module</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  :root {
+    --brand-900: #0f1f3d;
+    --brand-800: #1a3260;
+    --brand-700: #1e4080;
+    --brand-600: #2952a3;
+    --brand-500: #3b6fd4;
+    --brand-400: #5a8be8;
+    --brand-300: #93b5f5;
+    --brand-100: #dce9fd;
+    --brand-50:  #f0f5ff;
+    --accent:    #f97316;
+    --success:   #10b981;
+    --warning:   #f59e0b;
+    --danger:    #ef4444;
+    --neutral-50: #f9fafb;
+    --neutral-100: #f3f4f6;
+    --neutral-200: #e5e7eb;
+    --neutral-300: #d1d5db;
+    --neutral-500: #6b7280;
+    --neutral-700: #374151;
+    --neutral-900: #111827;
+  }
+  * { box-sizing: border-box; margin:0; padding:0; }
+  body { font-family:'Inter',sans-serif; background:var(--neutral-50); color:var(--neutral-900); }
+  .font-display { font-family:'Plus Jakarta Sans',sans-serif; }
+
+  #sidebar {
+    width:260px; min-height:100vh; background:var(--brand-900);
+    position:fixed; top:0; left:0; z-index:100;
+    display:flex; flex-direction:column; transition:transform 0.3s ease;
+  }
+  #sidebar.collapsed { transform:translateX(-260px); }
+  .sidebar-logo {
+    padding:24px 20px 20px;
+    border-bottom:1px solid rgba(255,255,255,0.08);
+  }
+  .sidebar-logo span.logo-text {
+    font-family:'Plus Jakarta Sans',sans-serif;
+    font-weight:800; font-size:1.15rem; color:#fff; letter-spacing:-0.3px;
+  }
+  .sidebar-logo span.logo-sub {
+    font-size:0.65rem; color:var(--brand-300); letter-spacing:2px; text-transform:uppercase;
+    display:block; margin-top:2px;
+  }
+  .nav-item {
+    display:flex; align-items:center; gap:12px; padding:10px 20px;
+    color:rgba(255,255,255,0.65); font-size:0.875rem; font-weight:500;
+    cursor:pointer; transition:all 0.2s; border-radius:0; border-left:3px solid transparent;
+    user-select:none;
+  }
+  .nav-item:hover { color:#fff; background:rgba(255,255,255,0.06); }
+  .nav-item.active { color:#fff; background:rgba(255,255,255,0.1); border-left-color:var(--brand-400); }
+  .nav-item i { width:18px; text-align:center; font-size:0.9rem; }
+  .nav-badge {
+    margin-left:auto; background:var(--accent); color:#fff;
+    font-size:0.65rem; font-weight:700; padding:2px 7px; border-radius:10px;
+  }
+
+  #topbar {
+    height:64px; background:#fff; border-bottom:1px solid var(--neutral-200);
+    display:flex; align-items:center; padding:0 24px;
+    position:fixed; top:0; left:260px; right:0; z-index:99;
+    transition:left 0.3s;
+  }
+  #topbar.full { left:0; }
+  .topbar-search {
+    display:flex; align-items:center; gap:8px; background:var(--neutral-100);
+    padding:8px 14px; border-radius:8px; flex:0 0 280px; border:1px solid var(--neutral-200);
+  }
+  .topbar-search input {
+    border:none; background:transparent; font-size:0.875rem; color:var(--neutral-700);
+    outline:none; width:100%;
+  }
+  .topbar-search input::placeholder { color:var(--neutral-500); }
+  .icon-btn {
+    width:36px; height:36px; border-radius:8px; display:flex; align-items:center;
+    justify-content:center; cursor:pointer; transition:background 0.15s;
+    color:var(--neutral-500); position:relative;
+  }
+  .icon-btn:hover { background:var(--neutral-100); color:var(--neutral-700); }
+  .avatar-placeholder {
+    width:36px; height:36px; border-radius:50%; background:var(--brand-500);
+    display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:700; font-size:0.8rem; cursor:pointer;
+    border:2px solid var(--brand-100);
+  }
+  .breadcrumb { font-size:0.8rem; color:var(--neutral-500); display:flex; align-items:center; gap:6px; }
+  .breadcrumb .crumb-active { color:var(--neutral-900); font-weight:500; }
+
+  #main {
+    margin-left:260px; margin-top:64px; padding:28px;
+    min-height:calc(100vh - 64px); transition:margin-left 0.3s;
+  }
+  #main.full { margin-left:0; }
+
+  .page-section { display:none; }
+  .page-section.active { display:block; }
+
+  .stat-card {
+    background:#fff; border-radius:12px; padding:20px;
+    border:1px solid var(--neutral-200); transition:box-shadow 0.2s;
+  }
+  .stat-card:hover { box-shadow:0 4px 20px rgba(0,0,0,0.07); }
+  .stat-label { font-size:0.78rem; color:var(--neutral-500); font-weight:500; margin-bottom:4px; }
+  .stat-value { font-size:1.7rem; font-weight:700; font-family:'Plus Jakarta Sans',sans-serif; }
+
+  .data-table { width:100%; border-collapse:collapse; }
+  .data-table th {
+    text-align:left; font-size:0.75rem; color:var(--neutral-500);
+    font-weight:600; text-transform:uppercase; letter-spacing:0.5px;
+    padding:12px 16px; border-bottom:1px solid var(--neutral-200);
+    background:var(--neutral-50);
+  }
+  .data-table td {
+    padding:13px 16px; border-bottom:1px solid var(--neutral-100);
+    font-size:0.875rem; vertical-align:middle;
+  }
+  .data-table tr:last-child td { border-bottom:none; }
+  .data-table tr:hover td { background:var(--neutral-50); }
+
+  .badge {
+    display:inline-flex; align-items:center; gap:4px;
+    padding:3px 10px; border-radius:20px; font-size:0.72rem; font-weight:600;
+  }
+  .badge-green { background:#d1fae5; color:#065f46; }
+  .badge-yellow { background:#fef3c7; color:#92400e; }
+  .badge-red { background:#fee2e2; color:#991b1b; }
+  .badge-blue { background:#dbeafe; color:#1e40af; }
+  .badge-gray { background:#f3f4f6; color:#374151; }
+  .badge-purple { background:#ede9fe; color:#5b21b6; }
+
+  .btn {
+    display:inline-flex; align-items:center; gap:7px;
+    padding:9px 18px; border-radius:8px; font-size:0.875rem; font-weight:600;
+    cursor:pointer; transition:all 0.15s; border:1px solid transparent;
+    white-space:nowrap;
+  }
+  .btn-primary { background:var(--brand-600); color:#fff; }
+  .btn-primary:hover { background:var(--brand-700); }
+  .btn-secondary { background:#fff; color:var(--neutral-700); border-color:var(--neutral-300); }
+  .btn-secondary:hover { background:var(--neutral-50); }
+  .btn-success { background:var(--success); color:#fff; }
+  .btn-success:hover { background:#059669; }
+  .btn-danger { background:var(--danger); color:#fff; }
+  .btn-danger:hover { background:#dc2626; }
+  .btn-sm { padding:6px 12px; font-size:0.8rem; }
+  .btn-icon { padding:8px; border-radius:8px; }
+
+  .form-group { margin-bottom:18px; }
+  .form-label { display:block; font-size:0.8rem; font-weight:600; color:var(--neutral-700); margin-bottom:6px; }
+  .form-control {
+    width:100%; padding:9px 12px; border:1px solid var(--neutral-300); border-radius:8px;
+    font-size:0.875rem; color:var(--neutral-900); outline:none; transition:border-color 0.15s;
+    background:#fff;
+  }
+  .form-control:focus { border-color:var(--brand-500); box-shadow:0 0 0 3px rgba(59,111,212,0.12); }
+  .form-control::placeholder { color:var(--neutral-300); }
+  select.form-control { cursor:pointer; }
+  textarea.form-control { resize:vertical; min-height:80px; }
+
+  .modal-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.45); z-index:1000;
+    display:none; align-items:center; justify-content:center;
+    animation:fadeIn 0.2s;
+  }
+  .modal-overlay.open { display:flex; }
+  .modal-box {
+    background:#fff; border-radius:16px; padding:28px;
+    max-width:650px; width:94%; max-height:90vh; overflow-y:auto;
+    animation:slideUp 0.25s;
+    box-shadow:0 20px 60px rgba(0,0,0,0.2);
+  }
+  .modal-title { font-family:'Plus Jakarta Sans',sans-serif; font-size:1.1rem; font-weight:700; }
+
+  .drawer-overlay {
+    position:fixed; inset:0; background:rgba(0,0,0,0.4); z-index:1000;
+    display:none;
+  }
+  .drawer-overlay.open { display:block; }
+  .drawer {
+    position:fixed; top:0; right:-520px; width:480px; max-width:95vw;
+    height:100vh; background:#fff; z-index:1001; overflow-y:auto;
+    transition:right 0.3s cubic-bezier(0.4,0,0.2,1);
+    box-shadow:-10px 0 40px rgba(0,0,0,0.15);
+    padding:28px;
+  }
+  .drawer.open { right:0; }
+
+  .tab-bar {
+    display:flex; gap:0; border-bottom:2px solid var(--neutral-200); margin-bottom:20px;
+    flex-wrap:wrap;
+  }
+  .tab-item {
+    padding:10px 18px; font-size:0.875rem; font-weight:500; cursor:pointer;
+    color:var(--neutral-500); border-bottom:2px solid transparent; margin-bottom:-2px;
+    transition:all 0.15s; white-space:nowrap;
+  }
+  .tab-item:hover { color:var(--neutral-700); }
+  .tab-item.active { color:var(--brand-600); border-bottom-color:var(--brand-600); font-weight:600; }
+  .tab-content { display:none; }
+  .tab-content.active { display:block; }
+
+  .card {
+    background:#fff; border-radius:12px; border:1px solid var(--neutral-200); overflow:hidden;
+  }
+  .card-header {
+    padding:18px 20px; border-bottom:1px solid var(--neutral-100);
+    display:flex; align-items:center; justify-content:space-between;
+    flex-wrap:wrap; gap:10px;
+  }
+  .card-title { font-weight:700; font-size:0.95rem; font-family:'Plus Jakarta Sans',sans-serif; }
+  .card-body { padding:20px; }
+
+  .approval-card {
+    background:#fff; border:1px solid var(--neutral-200); border-radius:12px; padding:18px;
+    margin-bottom:12px; transition:box-shadow 0.15s;
+  }
+  .approval-card:hover { box-shadow:0 2px 12px rgba(0,0,0,0.07); }
+
+  .step-circle {
+    width:28px; height:28px; border-radius:50%; background:var(--brand-600);
+    color:#fff; font-weight:700; font-size:0.8rem; display:inline-flex;
+    align-items:center; justify-content:center; flex-shrink:0;
+  }
+
+  .kpi-grid {
+    display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:14px; margin-bottom:22px;
+  }
+
+  #toastContainer { position:fixed; bottom:24px; right:24px; z-index:9999; display:flex; flex-direction:column; gap:8px; }
+  .toast {
+    background:#1f2937; color:#fff; padding:12px 18px; border-radius:10px;
+    font-size:0.875rem; font-weight:500; display:flex; align-items:center; gap:10px;
+    box-shadow:0 8px 24px rgba(0,0,0,0.2); min-width:260px;
+    animation:slideInRight 0.3s, fadeOut 0.3s 2.7s;
+    border-left:4px solid var(--success);
+  }
+  .toast.error { border-left-color:var(--danger); }
+  .toast.warning { border-left-color:var(--warning); }
+  .toast.info { border-left-color:var(--brand-400); }
+
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  @keyframes slideUp { from{transform:translateY(20px);opacity:0} to{transform:translateY(0);opacity:1} }
+  @keyframes slideInRight { from{transform:translateX(60px);opacity:0} to{transform:translateX(0);opacity:1} }
+  @keyframes fadeOut { from{opacity:1} to{opacity:0} }
+
+  .emp-card {
+    background:#fff; border-radius:12px; border:1px solid var(--neutral-200);
+    padding:20px; text-align:center; transition:box-shadow 0.2s; cursor:pointer;
+  }
+  .emp-card:hover { box-shadow:0 4px 16px rgba(0,0,0,0.08); border-color:var(--brand-300); }
+  .emp-avatar {
+    width:64px; height:64px; border-radius:50%; margin:0 auto 12px;
+    background:var(--brand-500); display:flex; align-items:center; justify-content:center;
+    color:#fff; font-weight:700; font-size:1.2rem;
+    font-family:'Plus Jakarta Sans',sans-serif;
+  }
+
+  .profile-header {
+    background:linear-gradient(135deg,var(--brand-900),var(--brand-700));
+    border-radius:12px; padding:32px; color:#fff; margin-bottom:24px;
+    display:flex; gap:24px; align-items:center;
+  }
+  .profile-avatar-lg {
+    width:80px; height:80px; border-radius:50%; background:var(--brand-400);
+    display:flex; align-items:center; justify-content:center;
+    font-size:1.8rem; font-weight:700; color:#fff; border:3px solid rgba(255,255,255,0.3);
+    flex-shrink:0; font-family:'Plus Jakarta Sans',sans-serif;
+  }
+
+  @media (max-width:768px) {
+    #sidebar { transform:translateX(-260px); }
+    #sidebar.mobile-open { transform:translateX(0); }
+    #topbar { left:0; }
+    #main { margin-left:0; }
+    #mobileMenuBtn { display:flex; }
+    .sidebar-overlay { display:none; }
+    .sidebar-overlay.open { display:block; }
+    .topbar-search { display:none; }
+    .kpi-grid { grid-template-columns:1fr 1fr; }
+  }
+
+  .form-hint {
+    font-size:0.72rem; color:var(--neutral-500); margin-top:4px;
+  }
+  .required-star {
+    color:var(--danger); margin-right:2px;
+  }
+
+  .config-section {
+    background:var(--neutral-50);
+    border-radius:8px;
+    padding:16px;
+    margin-bottom:12px;
+    border:1px solid var(--neutral-200);
+  }
+  .config-section-title {
+    font-weight:600;
+    font-size:0.85rem;
+    color:var(--neutral-700);
+    margin-bottom:8px;
+  }
+</style>
+</head>
+<body>
+
+<div id="toastContainer"></div>
+
+<!-- LOGIN PAGE -->
+<div id="loginPage" style="min-height:100vh;background:linear-gradient(135deg,var(--brand-900) 0%,var(--brand-700) 50%,var(--brand-500) 100%);display:flex;align-items:center;justify-content:center;padding:20px;">
+  <div style="background:#fff;border-radius:20px;padding:40px;width:100%;max-width:420px;box-shadow:0 30px 80px rgba(0,0,0,0.25);">
+    <div style="text-align:center;margin-bottom:28px">
+      <div style="display:inline-flex;align-items:center;gap:10px;margin-bottom:8px">
+        <div style="width:38px;height:38px;background:linear-gradient(135deg,#1a3260,#3b6fd4);border-radius:10px;display:flex;align-items:center;justify-content:center">
+          <i class="fa fa-bolt" style="color:#fff;font-size:1rem"></i>
+        </div>
+        <span style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.3rem;color:#0f1f3d">XanderSuite</span>
+      </div>
+      <div style="font-size:0.75rem;letter-spacing:2px;text-transform:uppercase;color:#6b7280;font-weight:600">Leave Module</div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Login as</label>
+      <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:24px">
+        <div class="role-option selected" id="roleAdmin" onclick="selectRole('admin')" style="padding:12px;border-radius:10px;border:2px solid var(--brand-500);cursor:pointer;text-align:center;transition:all 0.15s;background:var(--brand-50);">
+          <i class="fa fa-shield-halved" style="color:#2952a3"></i>
+          <div style="font-weight:600;font-size:0.85rem">HR (Admin)</div>
+        </div>
+        <div class="role-option" id="roleManager" onclick="selectRole('manager')" style="padding:12px;border-radius:10px;border:2px solid var(--neutral-200);cursor:pointer;text-align:center;transition:all 0.15s;">
+          <i class="fa fa-user-tie" style="color:#7c3aed"></i>
+          <div style="font-weight:600;font-size:0.85rem">PO (Manager)</div>
+        </div>
+        <div class="role-option" id="roleEmployee" onclick="selectRole('employee')" style="padding:12px;border-radius:10px;border:2px solid var(--neutral-200);cursor:pointer;text-align:center;transition:all 0.15s;">
+          <i class="fa fa-user" style="color:#6b7280"></i>
+          <div style="font-weight:600;font-size:0.85rem">Dev (Employee)</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Email address</label>
+      <input class="form-control" type="email" id="loginEmail" placeholder="you@company.com" value="admin@xandersuite.com"/>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Password</label>
+      <input class="form-control" type="password" id="loginPassword" placeholder="••••••••" value="password"/>
+    </div>
+    <button class="btn btn-primary" style="width:100%;justify-content:center;margin-top:4px" onclick="doLogin()">
+      <i class="fa fa-sign-in-alt"></i> Sign in
+    </button>
+
+    <div style="display:flex;align-items:center;gap:12px;margin:20px 0">
+      <div style="flex:1;height:1px;background:#e5e7eb"></div>
+      <span style="font-size:0.75rem;color:#9ca3af">or try demo</span>
+      <div style="flex:1;height:1px;background:#e5e7eb"></div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px">
+      <button class="btn btn-secondary" style="justify-content:center;font-size:0.8rem" onclick="demoLogin('admin')">
+        <i class="fa fa-shield-halved"></i> HR
+      </button>
+      <button class="btn btn-secondary" style="justify-content:center;font-size:0.8rem" onclick="demoLogin('manager')">
+        <i class="fa fa-user-tie"></i> PO
+      </button>
+      <button class="btn btn-secondary" style="justify-content:center;font-size:0.8rem" onclick="demoLogin('employee')">
+        <i class="fa fa-user"></i> Dev
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- APP SHELL -->
+<div id="appShell" style="display:none">
+  <div class="sidebar-overlay" id="sidebarOverlay" onclick="closeMobileSidebar()"></div>
+
+  <div id="sidebar">
+    <div class="sidebar-logo">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div style="width:32px;height:32px;background:linear-gradient(135deg,#2952a3,#5a8be8);border-radius:8px;display:flex;align-items:center;justify-content:center;flex-shrink:0">
+          <i class="fa fa-bolt" style="color:#fff;font-size:0.85rem"></i>
+        </div>
+        <div>
+          <span class="logo-text">XanderSuite</span>
+          <span class="logo-sub">Leave Module</span>
+        </div>
+      </div>
+    </div>
+    <nav id="sidebarNav" style="flex:1;padding:8px 0;overflow-y:auto"></nav>
+    <div style="padding:16px 20px;border-top:1px solid rgba(255,255,255,0.08)">
+      <div style="display:flex;align-items:center;gap:10px;cursor:pointer" onclick="doLogout()">
+        <div id="sidebarAvatar" class="avatar-placeholder" style="width:32px;height:32px;font-size:0.72rem"></div>
+        <div style="flex:1;min-width:0">
+          <div id="sidebarUserName" style="font-size:0.8rem;font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+          <div id="sidebarUserRole" style="font-size:0.68rem;color:rgba(255,255,255,0.5)"></div>
+        </div>
+        <i class="fa fa-right-from-bracket" style="color:rgba(255,255,255,0.4);font-size:0.85rem"></i>
+      </div>
+    </div>
+  </div>
+
+  <div id="topbar">
+    <button id="mobileMenuBtn" class="icon-btn" onclick="toggleMobileSidebar()" style="margin-right:12px;display:none">
+      <i class="fa fa-bars"></i>
+    </button>
+    <div style="flex:1">
+      <div id="breadcrumbArea" class="breadcrumb">
+        <span>XanderSuite</span>
+        <i class="fa fa-chevron-right" style="font-size:0.65rem"></i>
+        <span class="crumb-active" id="currentPageLabel">Leave</span>
+      </div>
+    </div>
+    <div class="topbar-search">
+      <i class="fa fa-search" style="color:#9ca3af;font-size:0.8rem"></i>
+      <input placeholder="Search..." id="globalSearch" oninput="globalSearchFn(this.value)"/>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px;margin-left:16px;position:relative">
+      <div style="position:relative">
+        <div id="topbarAvatar" class="avatar-placeholder" onclick="toggleUserDropdown()"></div>
+        <div class="user-dropdown" id="userDropdown" style="position:absolute;top:52px;right:0;width:200px;background:#fff;border-radius:12px;border:1px solid var(--neutral-200);box-shadow:0 10px 40px rgba(0,0,0,0.12);z-index:200;display:none;overflow:hidden;">
+          <div style="padding:14px 16px;border-bottom:1px solid #f3f4f6">
+            <div id="ddUserName" style="font-weight:700;font-size:0.875rem"></div>
+            <div id="ddUserEmail" style="font-size:0.75rem;color:#6b7280"></div>
+          </div>
+          <div class="user-dropdown-item" onclick="navigateTo('myInfo')" style="padding:11px 16px;font-size:0.875rem;cursor:pointer;display:flex;align-items:center;gap:10px;"><i class="fa fa-user" style="color:#6b7280;width:16px"></i> My Profile</div>
+          <div class="user-dropdown-item" style="color:#ef4444;padding:11px 16px;font-size:0.875rem;cursor:pointer;display:flex;align-items:center;gap:10px;" onclick="doLogout()"><i class="fa fa-right-from-bracket" style="width:16px"></i> Sign Out</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="main">
+
+    <!-- DASHBOARD -->
+    <div id="page-dashboard" class="page-section">
+      <div class="section-header" style="margin-bottom:24px;">
+        <div class="section-title" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.4rem;font-weight:800;color:var(--neutral-900);">Leave Dashboard</div>
+        <div class="section-sub" style="font-size:0.875rem;color:var(--neutral-500);margin-top:4px;" id="dashboardRoleLabel">HR View · Company-wide Overview</div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="stat-card">
+          <div class="stat-label">Total Employees</div>
+          <div class="stat-value" style="font-size:1.5rem;">10</div>
+        </div>
+        <div class="stat-card" id="kpiPending">
+          <div class="stat-label">Pending Approvals</div>
+          <div class="stat-value" style="font-size:1.5rem;color:var(--warning)" id="kpiPendingCount">0</div>
+        </div>
+        <div class="stat-card" id="kpiOnLeave">
+          <div class="stat-label">On Leave Today</div>
+          <div class="stat-value" style="font-size:1.5rem;color:var(--brand-600)" id="kpiOnLeaveCount">0</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">This Month</div>
+          <div class="stat-value" style="font-size:1.5rem;color:var(--success)" id="kpiMonthCount">0</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title">Recent Leave Activity</div>
+          <button class="btn btn-secondary btn-sm" onclick="navigateTo('leave')">View All</button>
+        </div>
+        <div style="overflow-x:auto">
+          <table class="data-table" id="recentLeaveTable">
+            <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Status</th></tr></thead>
+            <tbody id="recentLeaveBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEAVE MODULE -->
+    <div id="page-leave" class="page-section active">
+      <div class="section-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:24px;">
+        <div>
+          <div class="section-title" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.4rem;font-weight:800;color:var(--neutral-900);">Leave Management</div>
+          <div class="section-sub" style="font-size:0.875rem;color:var(--neutral-500);margin-top:4px;" id="leaveRoleLabel">HR view · Manage all leave requests</div>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn btn-primary btn-sm" id="btnApplyLeave" onclick="openDrawer('applyLeaveDrawer')"><i class="fa fa-plus"></i> Apply Leave</button>
+          <button class="btn btn-secondary btn-sm" id="btnConfigureLeave" onclick="openModal('configLeaveModal')" style="display:none;"><i class="fa fa-gear"></i> Configure</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px;margin-bottom:24px" id="leaveBalanceCards"></div>
+
+      <div class="tab-bar" id="leaveTabs">
+        <div class="tab-item active" onclick="switchTab('leave','applyLeave')">Apply Leave</div>
+        <div class="tab-item" onclick="switchTab('leave','leaveHistory')">Leave History</div>
+        <div class="tab-item" id="tabApprovals" onclick="switchTab('leave','approvals')" style="display:none">Approvals <span class="nav-badge" id="approvalBadge" style="margin-left:6px;display:inline;background:#ef4444">0</span></div>
+      </div>
+
+      <!-- Apply Leave Tab -->
+      <div id="leaveTab-applyLeave" class="tab-content active">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;max-width:860px">
+          <div class="card">
+            <div class="card-header"><div class="card-title">Apply for Leave</div></div>
+            <div class="card-body">
+              <div class="form-group">
+                <label class="form-label"><span class="required-star">*</span> Leave Type</label>
+                <select class="form-control" id="leaveType">
+                  <option value="">Select type</option>
+                </select>
+              </div>
+              <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+                <div class="form-group"><label class="form-label"><span class="required-star">*</span> From Date</label><input class="form-control" type="date" id="leaveFrom"/></div>
+                <div class="form-group"><label class="form-label"><span class="required-star">*</span> To Date</label><input class="form-control" type="date" id="leaveTo"/></div>
+              </div>
+              <div class="form-group"><label class="form-label"><span class="required-star">*</span> Reason</label><textarea class="form-control" id="leaveReason" placeholder="Briefly describe the reason..."></textarea></div>
+              <div class="form-group" id="reportingManagerGroup">
+                <label class="form-label"><span class="required-star">*</span> Reporting Manager</label>
+                <select class="form-control" id="leaveReportingManager" disabled>
+                  <option value="">Loading...</option>
+                </select>
+                <div class="form-hint">Your reporting manager is auto-selected and will be notified for approval</div>
+              </div>
+              <div class="form-group" id="hrApproverGroup">
+                <label class="form-label"><span class="required-star">*</span> HR Approver</label>
+                <select class="form-control" id="leaveHrApprover">
+                  <option value="">Select HR approver</option>
+                </select>
+                <div class="form-hint">Select the HR person who will also approve this request</div>
+              </div>
+              <div style="display:flex;gap:10px;margin-top:4px">
+                <button class="btn btn-primary" onclick="submitLeave()"><i class="fa fa-paper-plane"></i> Submit</button>
+                <button class="btn btn-secondary" onclick="clearLeaveForm()"><i class="fa fa-times"></i> Cancel</button>
+              </div>
+            </div>
+          </div>
+          <div>
+            <div class="card" style="margin-bottom:16px">
+              <div class="card-header"><div class="card-title">Leave Workflow</div></div>
+              <div class="card-body">
+                <div style="display:flex;flex-direction:column;gap:14px">
+                  <div style="display:flex;gap:12px;align-items:flex-start"><div class="step-circle">1</div><div><div style="font-weight:600;font-size:0.85rem">Apply Leave</div><div style="font-size:0.78rem;color:#6b7280">Fill form and submit</div></div></div>
+                  <div style="display:flex;gap:12px;align-items:flex-start"><div class="step-circle" style="background:var(--warning)">2</div><div><div style="font-weight:600;font-size:0.85rem">Manager Approval</div><div style="font-size:0.78rem;color:#6b7280">Reporting Manager reviews</div></div></div>
+                  <div style="display:flex;gap:12px;align-items:flex-start"><div class="step-circle" style="background:var(--brand-600)">3</div><div><div style="font-weight:600;font-size:0.85rem">HR Approval</div><div style="font-size:0.78rem;color:#6b7280">HR reviews and finalizes</div></div></div>
+                  <div style="display:flex;gap:12px;align-items:flex-start"><div class="step-circle" style="background:var(--success)">4</div><div><div style="font-weight:600;font-size:0.85rem">Approved</div><div style="font-size:0.78rem;color:#6b7280">Leave is granted</div></div></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Leave History Tab -->
+      <div id="leaveTab-leaveHistory" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Leave History</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select class="form-control" style="width:130px;font-size:0.82rem;padding:6px 10px" id="historyFilter" onchange="renderLeaveHistory()">
+                <option value="">All Status</option>
+                <option>Pending</option><option>Approved</option><option>Rejected</option>
+              </select>
+              <select class="form-control" style="width:150px;font-size:0.82rem;padding:6px 10px" id="historyEmployeeFilter" onchange="renderLeaveHistory()">
+                <option value="">All Employees</option>
+              </select>
+            </div>
+          </div>
+          <div style="overflow-x:auto">
+            <table class="data-table">
+              <thead><tr><th>Employee</th><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Reason</th><th>Manager</th><th>HR</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="leaveHistoryBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Approvals Tab -->
+      <div id="leaveTab-approvals" class="tab-content">
+        <div class="card">
+          <div class="card-header">
+            <div class="card-title">Pending Approvals</div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap">
+              <select class="form-control" style="width:130px;font-size:0.82rem;padding:6px 10px" id="approvalFilter" onchange="renderApprovals()">
+                <option value="">All Types</option>
+              </select>
+            </div>
+          </div>
+          <div id="approvalListContainer"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY REQUESTS -->
+    <div id="page-myRequests" class="page-section">
+      <div class="section-header" style="margin-bottom:24px;">
+        <div class="section-title" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.4rem;font-weight:800;color:var(--neutral-900);">My Requests</div>
+        <div class="section-sub" style="font-size:0.875rem;color:var(--neutral-500);margin-top:4px;">Track all your submitted leave requests</div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title">Leave Requests</div></div>
+        <div style="overflow-x:auto">
+          <table class="data-table">
+            <thead><tr><th>Type</th><th>From</th><th>To</th><th>Days</th><th>Manager</th><th>HR</th><th>Status</th></tr></thead>
+            <tbody id="myLeaveReqBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- MY INFO -->
+    <div id="page-myInfo" class="page-section">
+      <div class="profile-header">
+        <div class="profile-avatar-lg" id="profileAvatarLg"></div>
+        <div>
+          <div style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.4rem;font-weight:800" id="profileName"></div>
+          <div style="opacity:0.8;margin:4px 0" id="profileDesig"></div>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-top:10px">
+            <div><span style="opacity:0.6;font-size:0.78rem">Employee ID</span><div style="font-weight:600" id="profileId"></div></div>
+            <div><span style="opacity:0.6;font-size:0.78rem">Department</span><div style="font-weight:600" id="profileDept"></div></div>
+            <div><span style="opacity:0.6;font-size:0.78rem">Reporting Manager</span><div style="font-weight:600" id="profileManager"></div></div>
+          </div>
+        </div>
+      </div>
+      <div class="tab-bar">
+        <div class="tab-item active" onclick="switchTab('myInfo','personalInfo')">Personal Info</div>
+        <div class="tab-item" onclick="switchTab('myInfo','employmentInfo')">Employment</div>
+      </div>
+      <div id="myInfoTab-personalInfo" class="tab-content active">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Personal Information</div></div>
+          <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div><div class="form-label">Full Name</div><div id="piName" style="font-size:0.9rem;padding:8px 0;border-bottom:1px solid #f3f4f6"></div></div>
+            <div><div class="form-label">Email</div><div id="piEmail" style="font-size:0.9rem;padding:8px 0;border-bottom:1px solid #f3f4f6"></div></div>
+            <div><div class="form-label">Mobile</div><div id="piMobile" style="font-size:0.9rem;padding:8px 0;border-bottom:1px solid #f3f4f6"></div></div>
+            <div><div class="form-label">Department</div><div id="piDept" style="font-size:0.9rem;padding:8px 0;border-bottom:1px solid #f3f4f6"></div></div>
+          </div>
+        </div>
+      </div>
+      <div id="myInfoTab-employmentInfo" class="tab-content">
+        <div class="card">
+          <div class="card-header"><div class="card-title">Employment Information</div></div>
+          <div class="card-body" style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+            <div><div class="form-label">Employee ID</div><div id="eiId" style="font-size:0.9rem;padding:8px 0;border-bottom:1px solid #f3f4f6"></div></div>
+            <div><div class="form-label">Designation</div><div id="eiDesig" style="font-size:0.9rem;padding:8px 0;border-bottom:1px solid #f3f4f6"></div></div>
+            <div><div class="form-label">Reporting Manager</div><div id="eiManager" style="font-size:0.9rem;padding:8px 0;border-bottom:1px solid #f3f4f6"></div></div>
+            <div><div class="form-label">Employment Type</div><div style="font-size:0.9rem;padding:8px 0;border-bottom:1px solid #f3f4f6">Full Time</div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- DIRECTORY -->
+    <div id="page-directory" class="page-section">
+      <div class="section-header" style="margin-bottom:24px;">
+        <div class="section-title" style="font-family:'Plus Jakarta Sans',sans-serif;font-size:1.4rem;font-weight:800;color:var(--neutral-900);">Employee Directory</div>
+        <div class="section-sub" style="font-size:0.875rem;color:var(--neutral-500);margin-top:4px;">Find colleagues and view their leave status</div>
+      </div>
+      <div style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+        <input class="form-control" style="max-width:280px" placeholder="Search by name..." id="dirSearch" oninput="renderDirectory()"/>
+        <select class="form-control" style="max-width:180px" id="dirDeptFilter" onchange="renderDirectory()">
+          <option value="">All Departments</option>
+          <option>Engineering</option><option>QA</option><option>Design</option>
+          <option>HR</option><option>Finance</option><option>Marketing</option>
+        </select>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:16px" id="directoryGrid"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ===== DRAWERS ===== -->
+
+<div class="drawer-overlay" id="applyLeaveDrawerOverlay" onclick="closeDrawer('applyLeaveDrawer')"></div>
+<div class="drawer" id="applyLeaveDrawer">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px">
+    <div style="font-family:'Plus Jakarta Sans',sans-serif;font-weight:800;font-size:1.1rem">Apply Leave</div>
+    <button class="icon-btn" onclick="closeDrawer('applyLeaveDrawer')"><i class="fa fa-times"></i></button>
+  </div>
+  <div class="form-group">
+    <label class="form-label"><span class="required-star">*</span> Leave Type</label>
+    <select class="form-control" id="drawerLeaveType">
+      <option value="">Select type</option>
+    </select>
+  </div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px">
+    <div class="form-group"><label class="form-label"><span class="required-star">*</span> From Date</label><input class="form-control" type="date" id="drawerLeaveFrom"/></div>
+    <div class="form-group"><label class="form-label"><span class="required-star">*</span> To Date</label><input class="form-control" type="date" id="drawerLeaveTo"/></div>
+  </div>
+  <div class="form-group"><label class="form-label"><span class="required-star">*</span> Reason</label><textarea class="form-control" id="drawerLeaveReason" placeholder="Briefly describe the reason..."></textarea></div>
+  <div class="form-group">
+    <label class="form-label"><span class="required-star">*</span> Reporting Manager</label>
+    <select class="form-control" id="drawerLeaveReportingManager" disabled>
+      <option value="">Loading...</option>
+    </select>
+    <div class="form-hint">Your reporting manager is auto-selected</div>
+  </div>
+  <div class="form-group">
+    <label class="form-label"><span class="required-star">*</span> HR Approver</label>
+    <select class="form-control" id="drawerLeaveHrApprover">
+      <option value="">Select HR approver</option>
+    </select>
+    <div class="form-hint">Select the HR person who will also approve this request</div>
+  </div>
+  <div style="display:flex;gap:10px;margin-top:8px">
+    <button class="btn btn-primary" style="flex:1;justify-content:center" onclick="submitLeaveDrawer()"><i class="fa fa-paper-plane"></i> Submit</button>
+    <button class="btn btn-secondary" onclick="closeDrawer('applyLeaveDrawer')">Cancel</button>
+  </div>
+</div>
+
+<!-- ===== MODALS ===== -->
+
+<!-- Leave Type Configuration Modal (Admin Only) -->
+<div class="modal-overlay" id="configLeaveModal">
+  <div class="modal-box" style="max-width:720px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div class="modal-title"><i class="fa fa-gear" style="color:var(--brand-600);margin-right:10px;"></i>Leave Configuration</div>
+      <button class="icon-btn" onclick="closeModal('configLeaveModal')"><i class="fa fa-times"></i></button>
+    </div>
+    
+    <!-- Leave Types Section -->
+    <div class="config-section">
+      <div class="config-section-title"><i class="fa fa-list" style="margin-right:8px;"></i>Leave Types</div>
+      <div style="display:flex;gap:10px;margin-bottom:12px;flex-wrap:wrap;">
+        <input class="form-control" id="newLeaveTypeName" placeholder="New leave type name" style="flex:1;min-width:150px;"/>
+        <input class="form-control" id="newLeaveTypeDays" placeholder="Days" type="number" style="width:100px;"/>
+        <button class="btn btn-primary btn-sm" onclick="addLeaveType()"><i class="fa fa-plus"></i> Add</button>
+      </div>
+      <div class="form-hint">Example: "Maternity Leave" with 84 days</div>
+      <div id="leaveTypeList" style="margin-top:10px;"></div>
+    </div>
+
+    <!-- Leave Rules Section -->
+    <div class="config-section">
+      <div class="config-section-title"><i class="fa fa-gavel" style="margin-right:8px;"></i>Leave Rules</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Accrual Frequency</label>
+          <select class="form-control" id="configAccrual">
+            <option>Monthly</option>
+            <option>Quarterly</option>
+            <option>Yearly</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Leave Year Start</label>
+          <select class="form-control" id="configYearStart">
+            <option>January 1</option>
+            <option>April 1</option>
+            <option>July 1</option>
+            <option>October 1</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Max Consecutive Days</label>
+          <input class="form-control" type="number" id="configMaxDays" value="10"/>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Carry Forward Limit</label>
+          <input class="form-control" type="number" id="configCarryForward" value="5"/>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Approval Type</label>
+          <select class="form-control" id="configApprovalType">
+            <option selected>Manager + HR (2-Level)</option>
+            <option>Manager Only</option>
+            <option>HR Only</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Auto-approve After (days)</label>
+          <input class="form-control" type="number" id="configAutoApprove" value="3"/>
+        </div>
+      </div>
+    </div>
+
+    <!-- Approval Workflow Section -->
+    <div class="config-section">
+      <div class="config-section-title"><i class="fa fa-sitemap" style="margin-right:8px;"></i>Approval Workflow</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">Manager Approval Required</label>
+          <select class="form-control" id="configManagerApproval">
+            <option value="yes" selected>Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label class="form-label">HR Approval Required</label>
+          <select class="form-control" id="configHrApproval">
+            <option value="yes" selected>Yes</option>
+            <option value="no">No</option>
+          </select>
+        </div>
+        <div class="form-group" style="margin-bottom:0;grid-column:span 2;">
+          <label class="form-label">Escalation After (days)</label>
+          <input class="form-control" type="number" id="configEscalation" value="5"/>
+          <div class="form-hint">If not approved within this many days, auto-escalate to HR</div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--neutral-200);">
+      <button class="btn btn-primary" onclick="saveLeaveConfig()"><i class="fa fa-save"></i> Save Configuration</button>
+      <button class="btn btn-secondary" onclick="closeModal('configLeaveModal')">Close</button>
+    </div>
+  </div>
+</div>
+
+<!-- Approval Detail Modal -->
+<div class="modal-overlay" id="approvalDetailModal">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div class="modal-title">Request Details</div>
+      <button class="icon-btn" onclick="closeModal('approvalDetailModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div id="approvalDetailContent"></div>
+    <div style="display:flex;gap:10px;margin-top:20px" id="approvalDetailActions"></div>
+  </div>
+</div>
+
+<!-- Employee View Modal -->
+<div class="modal-overlay" id="empViewModal">
+  <div class="modal-box">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:20px">
+      <div class="modal-title">Employee Profile</div>
+      <button class="icon-btn" onclick="closeModal('empViewModal')"><i class="fa fa-times"></i></button>
+    </div>
+    <div id="empViewContent"></div>
+  </div>
+</div>
+
+<script>
+// ============================================================
+// DATA
+// ============================================================
+
+const COLORS = ['#2952a3','#059669','#d97706','#7c3aed','#0891b2','#db2777','#ea580c','#65a30d'];
+
+// ===== EMPLOYEE DATA =====
+const employees = [
+  {id:'EMP-001',name:'Arjun Verma',email:'admin@xandersuite.com',mobile:'+91 98765 43210',dept:'HR',desig:'HR Manager',manager:'—',role:'admin',status:'Active'},
+  {id:'EMP-002',name:'Riya Sharma',email:'riya@xandersuite.com',mobile:'+91 87654 32101',dept:'Engineering',desig:'Frontend Developer',manager:'Pooja Nair',role:'employee',status:'Active'},
+  {id:'EMP-003',name:'Karan Mehta',email:'karan@xandersuite.com',mobile:'+91 76543 21012',dept:'QA',desig:'QA Engineer',manager:'Pooja Nair',role:'employee',status:'Active'},
+  {id:'EMP-004',name:'Neha Singh',email:'neha@xandersuite.com',mobile:'+91 65432 10123',dept:'HR',desig:'HR Executive',manager:'Arjun Verma',role:'admin',status:'Active'},
+  {id:'EMP-005',name:'Pooja Nair',email:'manager@xandersuite.com',mobile:'+91 54321 01234',dept:'Engineering',desig:'Product Owner',manager:'Arjun Verma',role:'manager',status:'Active'},
+  {id:'EMP-006',name:'Rahul Das',email:'rahul@xandersuite.com',mobile:'+91 43210 12345',dept:'Design',desig:'UI/UX Designer',manager:'Pooja Nair',role:'employee',status:'Active'},
+  {id:'EMP-007',name:'Sana Khan',email:'sana@xandersuite.com',mobile:'+91 32101 23456',dept:'Finance',desig:'Finance Analyst',manager:'Pooja Nair',role:'employee',status:'Active'},
+  {id:'EMP-008',name:'Vikram Joshi',email:'vikram@xandersuite.com',mobile:'+91 21012 34567',dept:'Marketing',desig:'Marketing Manager',manager:'Arjun Verma',role:'manager',status:'Active'},
+  {id:'EMP-009',name:'Aisha Patel',email:'aisha@xandersuite.com',mobile:'+91 10123 45678',dept:'Engineering',desig:'Backend Developer',manager:'Pooja Nair',role:'employee',status:'Active'},
+  {id:'EMP-010',name:'Dev Kumar',email:'dev@xandersuite.com',mobile:'+91 90123 45678',dept:'Engineering',desig:'DevOps Engineer',manager:'Pooja Nair',role:'employee',status:'Active'},
+];
+
+// ===== LEAVE TYPES (configurable by admin) =====
+let leaveTypes = [
+  {type:'Casual Leave',total:12,color:'#2952a3',bg:'#dce9fd'},
+  {type:'Sick Leave',total:10,color:'#ef4444',bg:'#fee2e2'},
+  {type:'Earned Leave',total:18,color:'#10b981',bg:'#d1fae5'},
+];
+
+// ===== LEAVE CONFIGURATION (admin configurable) =====
+let leaveConfig = {
+  accrual: 'Monthly',
+  yearStart: 'January 1',
+  maxConsecutiveDays: 10,
+  carryForward: 5,
+  approvalType: 'Manager + HR (2-Level)',
+  autoApproveDays: 3,
+  managerApproval: 'yes',
+  hrApproval: 'yes',
+  escalationDays: 5
+};
+
+// ===== LEAVE REQUESTS =====
+let leaveRequests = [
+  {id:'LR-001',empId:'EMP-002',type:'Casual Leave',from:'2026-06-24',to:'2026-06-25',days:2,reason:'Family function',manager:'Pooja Nair',hr:'Arjun Verma',status:'Pending',submitted:'22 Jun 2026'},
+  {id:'LR-002',empId:'EMP-003',type:'Sick Leave',from:'2026-06-20',to:'2026-06-21',days:2,reason:'Fever and cold',manager:'Pooja Nair',hr:'Arjun Verma',status:'Approved',submitted:'19 Jun 2026'},
+  {id:'LR-003',empId:'EMP-006',type:'Earned Leave',from:'2026-06-26',to:'2026-06-30',days:5,reason:'Annual vacation',manager:'Pooja Nair',hr:'Arjun Verma',status:'Pending',submitted:'21 Jun 2026'},
+  {id:'LR-004',empId:'EMP-009',type:'Casual Leave',from:'2026-06-23',to:'2026-06-23',days:1,reason:'Personal work',manager:'Pooja Nair',hr:'Arjun Verma',status:'Rejected',submitted:'20 Jun 2026'},
+  {id:'LR-005',empId:'EMP-007',type:'Casual Leave',from:'2026-06-23',to:'2026-06-24',days:2,reason:'Home renovation',manager:'Pooja Nair',hr:'Arjun Verma',status:'Pending',submitted:'22 Jun 2026'},
+  {id:'LR-006',empId:'EMP-005',type:'Earned Leave',from:'2026-06-28',to:'2026-07-02',days:5,reason:'International trip',manager:'Arjun Verma',hr:'Arjun Verma',status:'Pending',submitted:'23 Jun 2026'},
+];
+
+// ============================================================
+// STATE
+// ============================================================
+let currentRole = 'admin';
+let currentUser = null;
+
+// ============================================================
+// USER CREDENTIALS
+// ============================================================
+const users = {
+  'admin@xandersuite.com': {id:'EMP-001',name:'Arjun Verma',email:'admin@xandersuite.com',role:'admin',dept:'HR',desig:'HR Manager',manager:'—',mobile:'+91 98765 43210'},
+  'manager@xandersuite.com': {id:'EMP-005',name:'Pooja Nair',email:'manager@xandersuite.com',role:'manager',dept:'Engineering',desig:'Product Owner',manager:'Arjun Verma',mobile:'+91 54321 01234'},
+  'emp@xandersuite.com': {id:'EMP-002',name:'Riya Sharma',email:'riya@xandersuite.com',role:'employee',dept:'Engineering',desig:'Frontend Developer',manager:'Pooja Nair',mobile:'+91 87654 32101'},
+};
+
+// ============================================================
+// HELPER FUNCTIONS
+// ============================================================
+
+function getEmployee(id) {
+  return employees.find(e => e.id === id);
+}
+
+function getEmployeeName(id) {
+  const e = getEmployee(id);
+  return e ? e.name : id;
+}
+
+function getManagerId(empId) {
+  const e = getEmployee(empId);
+  return e ? e.manager : null;
+}
+
+function getManagerName(empId) {
+  const mgrId = getManagerId(empId);
+  if (mgrId && mgrId !== '—') return getEmployeeName(mgrId);
+  return null;
+}
+
+function getAdmins() {
+  return employees.filter(e => e.role === 'admin');
+}
+
+function getManagers() {
+  return employees.filter(e => e.role === 'manager' || e.role === 'admin');
+}
+
+function getHRs() {
+  return employees.filter(e => e.role === 'admin' && e.dept === 'HR');
+}
+
+function getApproversForUser(empId) {
+  const emp = getEmployee(empId);
+  if (!emp) return [];
+  const approvers = [];
+  
+  getHRs().forEach(a => {
+    if (a.id !== empId && !approvers.find(x => x.id === a.id)) {
+      approvers.push(a);
+    }
+  });
+  
+  const mgrName = getManagerName(empId);
+  if (mgrName) {
+    const mgr = employees.find(e => e.name === mgrName);
+    if (mgr && !approvers.find(a => a.id === mgr.id)) {
+      approvers.push(mgr);
+    }
+  }
+  
+  return approvers;
+}
+
+function getPendingForUser(userId) {
+  const emp = getEmployee(userId);
+  if (!emp) return [];
+  
+  if (emp.role === 'admin') {
+    return leaveRequests.filter(r => r.status === 'Pending');
+  } else if (emp.role === 'manager') {
+    return leaveRequests.filter(r => {
+      return r.status === 'Pending' && r.manager === emp.name;
+    });
+  } else {
+    return leaveRequests.filter(r => r.empId === userId && r.status === 'Pending');
+  }
+}
+
+function getPendingCount(userId) {
+  return getPendingForUser(userId).length;
+}
+
+function canApproveRequest(userId, request) {
+  const emp = getEmployee(userId);
+  if (!emp) return false;
+  if (emp.role === 'admin') return true;
+  if (emp.role === 'manager') {
+    return request.manager === emp.name;
+  }
+  return false;
+}
+
+function canViewAllRequests(userId) {
+  const emp = getEmployee(userId);
+  return emp && (emp.role === 'admin' || emp.role === 'manager');
+}
+
+// ============================================================
+// LOGIN
+// ============================================================
+let selectedRole = 'admin';
+
+function selectRole(role) {
+  selectedRole = role;
+  document.querySelectorAll('.role-option').forEach(el => {
+    el.classList.remove('selected');
+    el.style.background = '#fff';
+    el.style.borderColor = 'var(--neutral-200)';
+  });
+  const el = document.getElementById('role' + role.charAt(0).toUpperCase() + role.slice(1));
+  if (el) {
+    el.classList.add('selected');
+    el.style.background = 'var(--brand-50)';
+    el.style.borderColor = 'var(--brand-500)';
+  }
+  const emailMap = { admin: 'admin@xandersuite.com', manager: 'manager@xandersuite.com', employee: 'emp@xandersuite.com' };
+  document.getElementById('loginEmail').value = emailMap[role] || 'admin@xandersuite.com';
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const password = document.getElementById('loginPassword').value;
+  if (!email || !password) { showToast('Please enter credentials', 'error'); return; }
+  
+  let user = users[email];
+  if (!user) {
+    const emp = employees.find(e => e.email === email);
+    if (emp) {
+      user = { ...emp };
+    }
+  }
+  if (!user) {
+    showToast('User not found', 'error');
+    return;
+  }
+  
+  currentUser = user;
+  currentRole = user.role;
+  launchApp();
+}
+
+function demoLogin(role) {
+  selectedRole = role;
+  document.querySelectorAll('.role-option').forEach(el => {
+    el.classList.remove('selected');
+    el.style.background = '#fff';
+    el.style.borderColor = 'var(--neutral-200)';
+  });
+  const el = document.getElementById('role' + role.charAt(0).toUpperCase() + role.slice(1));
+  if (el) {
+    el.classList.add('selected');
+    el.style.background = 'var(--brand-50)';
+    el.style.borderColor = 'var(--brand-500)';
+  }
+  const emailMap = { admin: 'admin@xandersuite.com', manager: 'manager@xandersuite.com', employee: 'emp@xandersuite.com' };
+  document.getElementById('loginEmail').value = emailMap[role];
+  document.getElementById('loginPassword').value = 'password';
+  setTimeout(doLogin, 100);
+}
+
+function doLogout() {
+  document.getElementById('loginPage').style.display = 'flex';
+  document.getElementById('appShell').style.display = 'none';
+}
+
+function launchApp() {
+  document.getElementById('loginPage').style.display = 'none';
+  document.getElementById('appShell').style.display = 'block';
+  buildSidebar();
+  buildTopbar();
+  initData();
+  navigateTo('leave');
+  populateAllDropdowns();
+  
+  // Show/hide configure button based on role
+  const configBtn = document.getElementById('btnConfigureLeave');
+  if (configBtn) {
+    configBtn.style.display = (currentRole === 'admin') ? 'inline-flex' : 'none';
+  }
+}
+
+function populateAllDropdowns() {
+  populateLeaveTypes();
+  populateApprovers();
+  populateEmployeeFilter();
+  populateReportingManager();
+  populateConfigValues();
+}
+
+function populateLeaveTypes() {
+  ['leaveType', 'drawerLeaveType', 'approvalFilter'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    const currentVal = sel.value;
+    sel.innerHTML = '<option value="">Select type</option>';
+    leaveTypes.forEach(lt => {
+      const o = document.createElement('option');
+      o.value = lt.type;
+      o.textContent = lt.type + ' (' + lt.total + ' days)';
+      sel.appendChild(o);
+    });
+    if (currentVal && leaveTypes.some(lt => lt.type === currentVal)) {
+      sel.value = currentVal;
+    }
+  });
+}
+
+function populateApprovers() {
+  const hrs = getHRs();
+  ['leaveHrApprover', 'drawerLeaveHrApprover'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '<option value="">Select HR approver</option>';
+    hrs.forEach(a => {
+      const o = document.createElement('option');
+      o.value = a.name;
+      o.textContent = a.name + ' (' + a.desig + ')';
+      sel.appendChild(o);
+    });
+  });
+}
+
+function populateReportingManager() {
+  const mgrName = getManagerName(currentUser.id);
+  ['leaveReportingManager', 'drawerLeaveReportingManager'].forEach(id => {
+    const sel = document.getElementById(id);
+    if (!sel) return;
+    sel.innerHTML = '';
+    if (mgrName) {
+      const o = document.createElement('option');
+      o.value = mgrName;
+      o.textContent = mgrName + ' (Reporting Manager)';
+      sel.appendChild(o);
+    } else {
+      const o = document.createElement('option');
+      o.value = '';
+      o.textContent = 'No reporting manager assigned';
+      sel.appendChild(o);
+    }
+    sel.disabled = true;
+  });
+}
+
+function populateEmployeeFilter() {
+  const sel = document.getElementById('historyEmployeeFilter');
+  if (!sel) return;
+  sel.innerHTML = '<option value="">All Employees</option>';
+  const emps = canViewAllRequests(currentUser.id) ? employees : employees.filter(e => e.id === currentUser.id);
+  emps.forEach(e => {
+    const o = document.createElement('option');
+    o.value = e.id;
+    o.textContent = e.name + ' (' + e.dept + ')';
+    sel.appendChild(o);
+  });
+}
+
+function populateConfigValues() {
+  document.getElementById('configAccrual').value = leaveConfig.accrual || 'Monthly';
+  document.getElementById('configYearStart').value = leaveConfig.yearStart || 'January 1';
+  document.getElementById('configMaxDays').value = leaveConfig.maxConsecutiveDays || 10;
+  document.getElementById('configCarryForward').value = leaveConfig.carryForward || 5;
+  document.getElementById('configApprovalType').value = leaveConfig.approvalType || 'Manager + HR (2-Level)';
+  document.getElementById('configAutoApprove').value = leaveConfig.autoApproveDays || 3;
+  document.getElementById('configManagerApproval').value = leaveConfig.managerApproval || 'yes';
+  document.getElementById('configHrApproval').value = leaveConfig.hrApproval || 'yes';
+  document.getElementById('configEscalation').value = leaveConfig.escalationDays || 5;
+}
+
+// ============================================================
+// LEAVE TYPE CONFIGURATION (Admin Only)
+// ============================================================
+
+function addLeaveType() {
+  const name = document.getElementById('newLeaveTypeName').value.trim();
+  const days = parseInt(document.getElementById('newLeaveTypeDays').value);
+  if (!name || !days || days <= 0) {
+    showToast('Please enter a valid leave type name and days', 'error');
+    return;
+  }
+  if (leaveTypes.some(lt => lt.type === name)) {
+    showToast('Leave type "' + name + '" already exists', 'warning');
+    return;
+  }
+  const colors = ['#7c3aed','#db2777','#ea580c','#0891b2','#059669','#d97706'];
+  const colorIdx = leaveTypes.length % colors.length;
+  leaveTypes.push({
+    type: name,
+    total: days,
+    color: colors[colorIdx],
+    bg: colors[colorIdx] + '22'
+  });
+  document.getElementById('newLeaveTypeName').value = '';
+  document.getElementById('newLeaveTypeDays').value = '';
+  renderLeaveTypeList();
+  populateLeaveTypes();
+  renderLeaveBalanceCards();
+  showToast('Leave type "' + name + '" added successfully!');
+}
+
+function deleteLeaveType(index) {
+  if (leaveTypes.length <= 1) {
+    showToast('Cannot delete the last leave type', 'warning');
+    return;
+  }
+  const name = leaveTypes[index].type;
+  const hasPending = leaveRequests.some(r => r.type === name && r.status === 'Pending');
+  if (hasPending) {
+    showToast('Cannot delete leave type with pending requests', 'error');
+    return;
+  }
+  leaveTypes.splice(index, 1);
+  renderLeaveTypeList();
+  populateLeaveTypes();
+  renderLeaveBalanceCards();
+  showToast('Leave type "' + name + '" deleted');
+}
+
+function renderLeaveTypeList() {
+  const container = document.getElementById('leaveTypeList');
+  if (!container) return;
+  container.innerHTML = leaveTypes.map((lt, i) => `
+    <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--neutral-100);">
+      <div>
+        <span style="font-weight:600;">${lt.type}</span>
+        <span style="color:#6b7280;font-size:0.82rem;margin-left:8px;">${lt.total} days/year</span>
+        <span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:${lt.color};margin-left:8px;"></span>
+      </div>
+      <button class="btn btn-danger btn-sm" onclick="deleteLeaveType(${i})" style="padding:2px 10px;font-size:0.72rem;">
+        <i class="fa fa-trash"></i>
+      </button>
+    </div>
+  `).join('');
+}
+
+function saveLeaveConfig() {
+  leaveConfig.accrual = document.getElementById('configAccrual').value;
+  leaveConfig.yearStart = document.getElementById('configYearStart').value;
+  leaveConfig.maxConsecutiveDays = parseInt(document.getElementById('configMaxDays').value) || 10;
+  leaveConfig.carryForward = parseInt(document.getElementById('configCarryForward').value) || 5;
+  leaveConfig.approvalType = document.getElementById('configApprovalType').value;
+  leaveConfig.autoApproveDays = parseInt(document.getElementById('configAutoApprove').value) || 3;
+  leaveConfig.managerApproval = document.getElementById('configManagerApproval').value;
+  leaveConfig.hrApproval = document.getElementById('configHrApproval').value;
+  leaveConfig.escalationDays = parseInt(document.getElementById('configEscalation').value) || 5;
+  
+  showToast('Leave configuration saved successfully!');
+  closeModal('configLeaveModal');
+}
+
+// ============================================================
+// SIDEBAR
+// ============================================================
+function buildSidebar() {
+  const nav = document.getElementById('sidebarNav');
+  nav.innerHTML = '';
+  
+  const items = [
+    {key:'dashboard',icon:'fa-gauge-high',label:'Dashboard'},
+    {key:'leave',icon:'fa-umbrella-beach',label:'Leave'},
+    {key:'directory',icon:'fa-address-book',label:'Directory'},
+    {key:'myInfo',icon:'fa-id-card',label:'My Info'},
+  ];
+  
+  if (currentRole !== 'admin') {
+    items.push({key:'myRequests',icon:'fa-inbox',label:'My Requests'});
+  }
+  
+  items.forEach(item => {
+    const div = document.createElement('div');
+    div.className = 'nav-item';
+    div.dataset.key = item.key;
+    div.onclick = () => navigateTo(item.key);
+    const badge = item.key === 'leave' ? getPendingCount(currentUser.id) : 0;
+    div.innerHTML = `<i class="fa ${item.icon}"></i><span>${item.label}</span>${badge > 0 ? `<span class="nav-badge">${badge}</span>` : ''}`;
+    nav.appendChild(div);
+  });
+}
+
+function buildTopbar() {
+  const u = currentUser;
+  const initials = u.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  const color = COLORS[0];
+  document.getElementById('sidebarAvatar').textContent = initials;
+  document.getElementById('sidebarAvatar').style.background = color;
+  document.getElementById('sidebarUserName').textContent = u.name;
+  document.getElementById('sidebarUserRole').textContent = u.role.charAt(0).toUpperCase() + u.role.slice(1) + ' · ' + u.dept;
+  document.getElementById('topbarAvatar').textContent = initials;
+  document.getElementById('topbarAvatar').style.background = color;
+  document.getElementById('ddUserName').textContent = u.name;
+  document.getElementById('ddUserEmail').textContent = u.email;
+}
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+function navigateTo(key) {
+  closeAllDropdowns();
+  document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+  const page = document.getElementById('page-' + key);
+  if (page) { page.classList.add('active'); }
+  document.querySelectorAll('.nav-item').forEach(n => {
+    n.classList.toggle('active', n.dataset.key === key);
+  });
+  
+  const pending = getPendingCount(currentUser.id);
+  document.querySelectorAll('.nav-item[data-key="leave"] .nav-badge').forEach(el => {
+    if (pending > 0) {
+      el.textContent = pending;
+      el.style.display = 'inline';
+    } else {
+      el.style.display = 'none';
+    }
+  });
+  
+  const roleLabels = {
+    admin: 'HR View · Company-wide Overview',
+    manager: 'Manager View · Team Overview',
+    employee: 'Employee View · Personal Overview'
+  };
+  const dashLabel = document.getElementById('dashboardRoleLabel');
+  if (dashLabel) dashLabel.textContent = roleLabels[currentRole] || 'Leave Management';
+  
+  const leaveLabels = {
+    admin: 'HR view · Manage all leave requests',
+    manager: 'Manager view · Approve team requests & view all',
+    employee: 'Employee view · Apply and track your leave'
+  };
+  const leaveLabel = document.getElementById('leaveRoleLabel');
+  if (leaveLabel) leaveLabel.textContent = leaveLabels[currentRole] || 'Apply, track, and manage leave requests';
+  
+  const tabApprovals = document.getElementById('tabApprovals');
+  if (tabApprovals) {
+    tabApprovals.style.display = (currentRole === 'admin' || currentRole === 'manager') ? 'block' : 'none';
+  }
+  const badge = document.getElementById('approvalBadge');
+  if (badge) {
+    const count = getPendingCount(currentUser.id);
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'inline' : 'none';
+  }
+  
+  if (key === 'leave') {
+    renderLeaveBalanceCards();
+    renderLeaveHistory();
+    renderApprovals();
+    populateAllDropdowns();
+  }
+  if (key === 'dashboard') {
+    renderDashboard();
+  }
+  if (key === 'directory') {
+    renderDirectory();
+  }
+  if (key === 'myRequests') {
+    renderMyRequests();
+  }
+  if (key === 'myInfo') {
+    renderMyInfo();
+  }
+  closeMobileSidebar();
+}
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+function renderDashboard() {
+  renderRecentLeaveActivity();
+  updateKPIs();
+}
+
+function updateKPIs() {
+  const pending = getPendingCount(currentUser.id);
+  document.getElementById('kpiPendingCount').textContent = pending;
+  
+  const today = new Date().toISOString().slice(0, 10);
+  const onLeave = leaveRequests.filter(r => {
+    if (r.status !== 'Approved') return false;
+    return r.from <= today && r.to >= today;
+  }).length;
+  document.getElementById('kpiOnLeaveCount').textContent = onLeave;
+  
+  const month = new Date().getMonth();
+  const year = new Date().getFullYear();
+  let monthTotal = 0;
+  const viewAll = canViewAllRequests(currentUser.id);
+  leaveRequests.forEach(r => {
+    if (!viewAll && r.empId !== currentUser.id) return;
+    const d = new Date(r.from);
+    if (d.getMonth() === month && d.getFullYear() === year) {
+      monthTotal += r.days;
+    }
+  });
+  document.getElementById('kpiMonthCount').textContent = monthTotal;
+}
+
+function renderRecentLeaveActivity() {
+  const tbody = document.getElementById('recentLeaveBody');
+  if (!tbody) return;
+  const statusMap = { Pending: 'badge-yellow', Approved: 'badge-green', Rejected: 'badge-red' };
+  
+  let recent = [...leaveRequests];
+  if (!canViewAllRequests(currentUser.id)) {
+    recent = recent.filter(r => r.empId === currentUser.id);
+  }
+  recent = recent.slice(0, 5);
+  
+  tbody.innerHTML = recent.map(r => `
+    <tr>
+      <td><div style="font-weight:600">${getEmployeeName(r.empId)}</div></td>
+      <td>${r.type}</td>
+      <td>${r.from}</td>
+      <td>${r.to}</td>
+      <td><span class="badge ${statusMap[r.status] || 'badge-gray'}">${r.status}</span></td>
+    </tr>
+  `).join('');
+}
+
+// ============================================================
+// LEAVE MODULE
+// ============================================================
+
+function renderLeaveBalanceCards() {
+  const container = document.getElementById('leaveBalanceCards');
+  if (!container) return;
+  
+  const used = {};
+  leaveRequests.filter(r => r.empId === currentUser.id).forEach(r => {
+    used[r.type] = (used[r.type] || 0) + r.days;
+  });
+  
+  container.innerHTML = leaveTypes.map(b => {
+    const usedDays = used[b.type] || 0;
+    const available = Math.max(0, b.total - usedDays);
+    const pct = Math.min(Math.round(usedDays / b.total * 100), 100);
+    return `
+      <div class="stat-card">
+        <div style="display:flex;justify-content:space-between;margin-bottom:8px">
+          <div style="font-size:0.78rem;font-weight:600;color:${b.color}">${b.type}</div>
+          <div style="width:32px;height:32px;border-radius:8px;background:${b.bg};display:flex;align-items:center;justify-content:center;font-size:0.8rem;color:${b.color};font-weight:700">${available}</div>
+        </div>
+        <div class="progress-bar" style="height:6px;background:var(--neutral-200);border-radius:3px;overflow:hidden;">
+          <div class="progress-fill" style="width:${pct}%;background:${b.color};height:100%;border-radius:3px;"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.72rem;color:#6b7280;margin-top:6px">
+          <span>Used: ${usedDays}</span><span>Available: ${available}</span>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function submitLeave() {
+  const type = document.getElementById('leaveType').value;
+  const from = document.getElementById('leaveFrom').value;
+  const to = document.getElementById('leaveTo').value;
+  const reason = document.getElementById('leaveReason').value.trim();
+  const manager = document.getElementById('leaveReportingManager').value;
+  const hr = document.getElementById('leaveHrApprover').value;
+  
+  if (!type || !from || !to || !reason || !manager || !hr) {
+    showToast('Fill all required fields (including Manager and HR approver)', 'error');
+    return;
+  }
+  
+  const fromDate = new Date(from);
+  const toDate = new Date(to);
+  const days = Math.ceil((toDate - fromDate) / (1000 * 60 * 60 * 24)) + 1;
+  
+  leaveRequests.unshift({
+    id: 'LR-' + Date.now(),
+    empId: currentUser.id,
+    type,
+    from,
+    to,
+    days,
+    reason,
+    manager,
+    hr,
+    status: 'Pending',
+    submitted: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  });
+  
+  showToast('Leave request submitted! Manager and HR will review.');
+  clearLeaveForm();
+  renderLeaveHistory();
+  renderApprovals();
+  updateKPIs();
+  updateNavBadges();
+  populateAllDropdowns();
+}
+
+function submitLeaveDrawer() {
+  const type = document.getElementById('drawerLeaveType').value;
+  const from = document.getElementById('drawerLeaveFrom').value;
+  const to = document.getElementById('drawerLeaveTo').value;
+  const reason = document.getElementById('drawerLeaveReason').value.trim();
+  const manager = document.getElementById('drawerLeaveReportingManager').value;
+  const hr = document.getElementById('drawerLeaveHrApprover').value;
+  
+  if (!type || !from || !to || !reason || !manager || !hr) {
+    showToast('Fill all required fields (including Manager and HR approver)', 'error');
+    return;
+  }
+  
+  const fromDate = new Date(from);
+  const toDate = new Date(to);
+  const days = Math.ceil((toDate - fromDate) / (1000 * 60 * 60 * 24)) + 1;
+  
+  leaveRequests.unshift({
+    id: 'LR-' + Date.now(),
+    empId: currentUser.id,
+    type,
+    from,
+    to,
+    days,
+    reason,
+    manager,
+    hr,
+    status: 'Pending',
+    submitted: new Date().toLocaleDateString('en-IN', { day: '2-digit', month: 'short', year: 'numeric' })
+  });
+  
+  closeDrawer('applyLeaveDrawer');
+  showToast('Leave request submitted! Manager and HR will review.');
+  renderLeaveHistory();
+  renderApprovals();
+  updateKPIs();
+  updateNavBadges();
+  populateAllDropdowns();
+}
+
+function clearLeaveForm() {
+  ['leaveType', 'leaveFrom', 'leaveTo', 'leaveReason', 'leaveHrApprover'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+}
+
+function renderLeaveHistory() {
+  const tbody = document.getElementById('leaveHistoryBody');
+  if (!tbody) return;
+  
+  const statusFilter = document.getElementById('historyFilter')?.value || '';
+  const empFilter = document.getElementById('historyEmployeeFilter')?.value || '';
+  const statusMap = { Pending: 'badge-yellow', Approved: 'badge-green', Rejected: 'badge-red' };
+  
+  let requests = [];
+  if (currentRole === 'admin') {
+    requests = [...leaveRequests];
+  } else if (currentRole === 'manager') {
+    requests = leaveRequests.filter(r => {
+      const emp = getEmployee(r.empId);
+      return r.empId === currentUser.id || (emp && emp.manager === currentUser.name) || r.manager === currentUser.name;
+    });
+  } else {
+    requests = leaveRequests.filter(r => r.empId === currentUser.id);
+  }
+  
+  if (empFilter) {
+    requests = requests.filter(r => r.empId === empFilter);
+  }
+  if (statusFilter) {
+    requests = requests.filter(r => r.status === statusFilter);
+  }
+  
+  tbody.innerHTML = requests.length ? requests.map(r => `
+    <tr>
+      <td><div style="font-weight:600">${getEmployeeName(r.empId)}</div></td>
+      <td>${r.type}</td>
+      <td>${r.from}</td>
+      <td>${r.to}</td>
+      <td>${r.days}</td>
+      <td style="font-size:0.82rem">${r.reason}</td>
+      <td>${r.manager}</td>
+      <td>${r.hr}</td>
+      <td><span class="badge ${statusMap[r.status] || 'badge-gray'}">${r.status}</span></td>
+      <td>
+        ${r.status === 'Pending' && canApproveRequest(currentUser.id, r) ? `
+          <button class="btn btn-success btn-sm btn-icon" onclick="approveLeaveRequest('${r.id}')" title="Approve"><i class="fa fa-check"></i></button>
+          <button class="btn btn-danger btn-sm btn-icon" onclick="rejectLeaveRequest('${r.id}')" title="Reject"><i class="fa fa-times"></i></button>
+        ` : ''}
+        ${r.status === 'Pending' && r.empId === currentUser.id ? `
+          <button class="btn btn-secondary btn-sm btn-icon" onclick="cancelLeaveRequest('${r.id}')" title="Cancel"><i class="fa fa-times"></i></button>
+        ` : ''}
+        <button class="btn btn-secondary btn-sm btn-icon" onclick="viewApprovalDetail('${r.id}')" title="View"><i class="fa fa-eye"></i></button>
+      </td>
+    </tr>
+  `).join('') : `<tr><td colspan="10" style="text-align:center;color:#9ca3af;padding:32px;">No leave requests found</td></tr>`;
+}
+
+function cancelLeaveRequest(id) {
+  const req = leaveRequests.find(r => r.id === id);
+  if (!req) return;
+  if (req.status !== 'Pending') {
+    showToast('Only pending requests can be cancelled', 'warning');
+    return;
+  }
+  if (req.empId !== currentUser.id && currentRole !== 'admin') {
+    showToast('You are not authorized to cancel this request', 'error');
+    return;
+  }
+  req.status = 'Rejected';
+  req.reason += ' (Cancelled by user)';
+  showToast('Leave request cancelled');
+  renderLeaveHistory();
+  renderApprovals();
+  updateKPIs();
+  updateNavBadges();
+}
+
+function approveLeaveRequest(id) {
+  const req = leaveRequests.find(r => r.id === id);
+  if (!req) return;
+  if (!canApproveRequest(currentUser.id, req)) {
+    showToast('You are not authorized to approve this request', 'error');
+    return;
+  }
+  req.status = 'Approved';
+  showToast('Leave request approved');
+  renderLeaveHistory();
+  renderApprovals();
+  updateKPIs();
+  updateNavBadges();
+}
+
+function rejectLeaveRequest(id) {
+  const req = leaveRequests.find(r => r.id === id);
+  if (!req) return;
+  if (!canApproveRequest(currentUser.id, req)) {
+    showToast('You are not authorized to reject this request', 'error');
+    return;
+  }
+  req.status = 'Rejected';
+  showToast('Leave request rejected', 'warning');
+  renderLeaveHistory();
+  renderApprovals();
+  updateKPIs();
+  updateNavBadges();
+}
+
+// ============================================================
+// APPROVALS
+// ============================================================
+
+function renderApprovals() {
+  const container = document.getElementById('approvalListContainer');
+  if (!container) return;
+  
+  const filter = document.getElementById('approvalFilter')?.value || '';
+  const statusMap = { Pending: 'badge-yellow', Approved: 'badge-green', Rejected: 'badge-red' };
+  
+  let pending = getPendingForUser(currentUser.id);
+  if (filter) {
+    pending = pending.filter(r => r.type === filter);
+  }
+  
+  if (pending.length === 0) {
+    container.innerHTML = `
+      <div style="text-align:center;padding:40px 20px;color:#9ca3af;">
+        <i class="fa fa-check-circle" style="font-size:2rem;display:block;margin-bottom:12px;opacity:0.3;"></i>
+        <div style="font-weight:700;font-size:1rem;color:var(--neutral-700);margin-bottom:6px;">No pending approvals</div>
+        <div style="font-size:0.82rem;">All caught up!</div>
+      </div>
+    `;
+    return;
+  }
+  
+  container.innerHTML = pending.map(r => `
+    <div class="approval-card">
+      <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:10px">
+        <div style="display:flex;gap:14px;align-items:center">
+          <div style="width:44px;height:44px;border-radius:50%;background:#dce9fd;display:flex;align-items:center;justify-content:center;font-weight:700;color:#2952a3;font-size:0.875rem">
+            ${getEmployeeName(r.empId).split(' ').map(n=>n[0]).join('')}
+          </div>
+          <div>
+            <div style="font-weight:700">${getEmployeeName(r.empId)}</div>
+            <div style="font-size:0.78rem;color:#6b7280">${r.type} · ${r.from} to ${r.to} · ${r.days} day(s)</div>
+            <div style="font-size:0.78rem;color:#6b7280;margin-top:2px">"${r.reason}"</div>
+            <div style="font-size:0.75rem;color:#9ca3af;margin-top:2px">
+              Manager: ${r.manager} · HR: ${r.hr}
+            </div>
+          </div>
+        </div>
+        <span class="badge ${statusMap[r.status]}">${r.status}</span>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:14px;padding-top:14px;border-top:1px solid #f3f4f6">
+        <button class="btn btn-success btn-sm" onclick="approveLeaveRequest('${r.id}')"><i class="fa fa-check"></i> Approve</button>
+        <button class="btn btn-danger btn-sm" onclick="rejectLeaveRequest('${r.id}')"><i class="fa fa-times"></i> Reject</button>
+        <button class="btn btn-secondary btn-sm" onclick="viewApprovalDetail('${r.id}')"><i class="fa fa-eye"></i> Details</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function viewApprovalDetail(id) {
+  const r = leaveRequests.find(req => req.id === id);
+  if (!r) return;
+  
+  document.getElementById('approvalDetailContent').innerHTML = `
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;font-size:0.875rem">
+      <div><div style="color:#6b7280;font-size:0.75rem;font-weight:600;text-transform:uppercase">Employee</div><div style="margin-top:3px;font-weight:600">${getEmployeeName(r.empId)}</div></div>
+      <div><div style="color:#6b7280;font-size:0.75rem;font-weight:600;text-transform:uppercase">Type</div><div style="margin-top:3px">${r.type}</div></div>
+      <div><div style="color:#6b7280;font-size:0.75rem;font-weight:600;text-transform:uppercase">Duration</div><div style="margin-top:3px">${r.from} to ${r.to} (${r.days} days)</div></div>
+      <div><div style="color:#6b7280;font-size:0.75rem;font-weight:600;text-transform:uppercase">Submitted</div><div style="margin-top:3px">${r.submitted}</div></div>
+      <div style="grid-column:span 2"><div style="color:#6b7280;font-size:0.75rem;font-weight:600;text-transform:uppercase">Reason</div><div style="margin-top:3px">${r.reason}</div></div>
+      <div><div style="color:#6b7280;font-size:0.75rem;font-weight:600;text-transform:uppercase">Reporting Manager</div><div style="margin-top:3px;font-weight:600">${r.manager}</div></div>
+      <div><div style="color:#6b7280;font-size:0.75rem;font-weight:600;text-transform:uppercase">HR Approver</div><div style="margin-top:3px;font-weight:600">${r.hr}</div></div>
+      <div style="grid-column:span 2"><div style="color:#6b7280;font-size:0.75rem;font-weight:600;text-transform:uppercase">Status</div><div style="margin-top:3px"><span class="badge ${r.status === 'Pending' ? 'badge-yellow' : r.status === 'Approved' ? 'badge-green' : 'badge-red'}">${r.status}</span></div></div>
+    </div>
+  `;
+  
+  const actions = document.getElementById('approvalDetailActions');
+  if (r.status === 'Pending' && canApproveRequest(currentUser.id, r)) {
+    actions.innerHTML = `
+      <button class="btn btn-success" onclick="approveLeaveRequest('${r.id}');closeModal('approvalDetailModal')"><i class="fa fa-check"></i> Approve</button>
+      <button class="btn btn-danger" onclick="rejectLeaveRequest('${r.id}');closeModal('approvalDetailModal')"><i class="fa fa-times"></i> Reject</button>
+    `;
+  } else {
+    actions.innerHTML = `<span class="badge ${r.status === 'Approved' ? 'badge-green' : 'badge-red'}" style="font-size:0.875rem">${r.status}</span>`;
+  }
+  
+  openModal('approvalDetailModal');
+}
+
+// ============================================================
+// MY REQUESTS
+// ============================================================
+
+function renderMyRequests() {
+  const tbody = document.getElementById('myLeaveReqBody');
+  if (!tbody) return;
+  const statusMap = { Pending: 'badge-yellow', Approved: 'badge-green', Rejected: 'badge-red' };
+  
+  const myRequests = leaveRequests.filter(r => r.empId === currentUser.id);
+  tbody.innerHTML = myRequests.length ? myRequests.map(r => `
+    <tr>
+      <td>${r.type}</td>
+      <td>${r.from}</td>
+      <td>${r.to}</td>
+      <td>${r.days}</td>
+      <td>${r.manager}</td>
+      <td>${r.hr}</td>
+      <td><span class="badge ${statusMap[r.status] || 'badge-gray'}">${r.status}</span></td>
+    </tr>
+  `).join('') : `<tr><td colspan="7" style="text-align:center;color:#9ca3af;padding:32px;">No leave requests found</td></tr>`;
+}
+
+// ============================================================
+// DIRECTORY
+// ============================================================
+
+function renderDirectory() {
+  const search = (document.getElementById('dirSearch')?.value || '').toLowerCase();
+  const dept = document.getElementById('dirDeptFilter')?.value || '';
+  
+  const filtered = employees.filter(e => {
+    const matchSearch = !search || e.name.toLowerCase().includes(search) || e.desig.toLowerCase().includes(search);
+    const matchDept = !dept || e.dept === dept;
+    return matchSearch && matchDept;
+  });
+  
+  const grid = document.getElementById('directoryGrid');
+  if (!grid) return;
+  
+  grid.innerHTML = filtered.map(e => {
+    const initials = e.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+    const color = COLORS[e.id.charCodeAt(4) % COLORS.length];
+    const today = new Date().toISOString().slice(0, 10);
+    const onLeave = leaveRequests.some(r => r.empId === e.id && r.status === 'Approved' && r.from <= today && r.to >= today);
+    return `
+      <div class="emp-card" onclick="viewEmployee('${e.id}')">
+        <div class="emp-avatar" style="background:${color}">${initials}</div>
+        <div style="font-weight:700;font-size:0.9rem">${e.name}</div>
+        <div style="font-size:0.78rem;color:#6b7280;margin-top:3px">${e.desig}</div>
+        <div style="margin-top:6px"><span class="badge badge-blue" style="font-size:0.68rem">${e.dept}</span></div>
+        ${e.manager && e.manager !== '—' ? `<div style="font-size:0.7rem;color:#9ca3af;margin-top:4px;">Reports to: ${e.manager}</div>` : ''}
+        ${onLeave ? `<div style="margin-top:8px"><span class="badge badge-yellow" style="font-size:0.68rem"><i class="fa fa-umbrella-beach"></i> On Leave</span></div>` : ''}
+        <div style="font-size:0.75rem;color:#9ca3af;margin-top:8px">${e.email}</div>
+      </div>
+    `;
+  }).join('');
+}
+
+function viewEmployee(id) {
+  const e = employees.find(x => x.id === id);
+  if (!e) return;
+  const initials = e.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  const color = COLORS[e.id.charCodeAt(4) % COLORS.length];
+  
+  document.getElementById('empViewContent').innerHTML = `
+    <div style="display:flex;align-items:center;gap:16px;margin-bottom:20px;padding-bottom:20px;border-bottom:1px solid #f3f4f6">
+      <div style="width:60px;height:60px;border-radius:50%;background:${color};display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:1.2rem">${initials}</div>
+      <div><div style="font-weight:800;font-size:1.1rem;font-family:'Plus Jakarta Sans',sans-serif">${e.name}</div><div style="color:#6b7280">${e.desig} · ${e.dept}</div></div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div><div style="font-size:0.75rem;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Employee ID</div><div style="margin-top:3px">${e.id}</div></div>
+      <div><div style="font-size:0.75rem;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Email</div><div style="margin-top:3px">${e.email}</div></div>
+      <div><div style="font-size:0.75rem;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Mobile</div><div style="margin-top:3px">${e.mobile}</div></div>
+      <div><div style="font-size:0.75rem;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Reporting Manager</div><div style="margin-top:3px">${e.manager || '—'}</div></div>
+      <div><div style="font-size:0.75rem;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Role</div><div style="margin-top:3px"><span class="badge ${e.role === 'admin' ? 'badge-blue' : e.role === 'manager' ? 'badge-purple' : 'badge-gray'}">${e.role}</span></div></div>
+      <div><div style="font-size:0.75rem;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:0.5px">Status</div><div style="margin-top:3px"><span class="badge ${e.status === 'Active' ? 'badge-green' : 'badge-gray'}">${e.status}</span></div></div>
+    </div>
+  `;
+  openModal('empViewModal');
+}
+
+// ============================================================
+// MY INFO
+// ============================================================
+
+function renderMyInfo() {
+  const u = currentUser;
+  const initials = u.name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2);
+  const profileAv = document.getElementById('profileAvatarLg');
+  if (profileAv) { profileAv.textContent = initials; profileAv.style.background = COLORS[0]; }
+  
+  const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+  set('profileName', u.name);
+  set('profileDesig', `${u.desig} · ${u.dept}`);
+  set('profileId', u.id);
+  set('profileDept', u.dept);
+  set('profileManager', u.manager || '—');
+  set('piName', u.name);
+  set('piMobile', u.mobile);
+  set('piEmail', u.email);
+  set('piDept', u.dept);
+  set('eiId', u.id);
+  set('eiDesig', u.desig);
+  set('eiManager', u.manager || '—');
+}
+
+// ============================================================
+// TAB SYSTEM
+// ============================================================
+
+function switchTab(group, tabKey) {
+  const bar = document.querySelector(`#page-${group} .tab-bar, #${group}Tabs`);
+  if (bar) {
+    bar.querySelectorAll('.tab-item').forEach(t => {
+      const onclick = t.getAttribute('onclick');
+      t.classList.toggle('active', onclick && onclick.includes(`'${tabKey}'`));
+    });
+  }
+  document.querySelectorAll(`[id^="${group}Tab-"]`).forEach(c => {
+    c.classList.toggle('active', c.id === `${group}Tab-${tabKey}`);
+  });
+}
+
+// ============================================================
+// MODAL / DRAWER
+// ============================================================
+
+function openModal(id) { document.getElementById(id)?.classList.add('open'); }
+function closeModal(id) { document.getElementById(id)?.classList.remove('open'); }
+
+function openDrawer(id) {
+  document.getElementById(id)?.classList.add('open');
+  const overlayId = id + 'Overlay';
+  document.getElementById(overlayId)?.classList.add('open');
+  if (id === 'applyLeaveDrawer') {
+    populateAllDropdowns();
+  }
+}
+
+function closeDrawer(id) {
+  document.getElementById(id)?.classList.remove('open');
+  const overlayId = id + 'Overlay';
+  document.getElementById(overlayId)?.classList.remove('open');
+}
+
+document.querySelectorAll('.modal-overlay').forEach(o => {
+  o.addEventListener('click', function(e) {
+    if (e.target === this) this.classList.remove('open');
+  });
+});
+
+// ============================================================
+// DROPDOWNS
+// ============================================================
+
+function toggleUserDropdown() {
+  document.getElementById('userDropdown').classList.toggle('open');
+}
+
+function closeAllDropdowns() {
+  document.getElementById('userDropdown')?.classList.remove('open');
+}
+
+document.addEventListener('click', function(e) {
+  if (!e.target.closest('#userDropdown') && !e.target.closest('#topbarAvatar')) {
+    document.getElementById('userDropdown')?.classList.remove('open');
+  }
+});
+
+// ============================================================
+// MOBILE MENU
+// ============================================================
+
+function toggleMobileSidebar() {
+  document.getElementById('sidebar').classList.toggle('mobile-open');
+  document.getElementById('sidebarOverlay').classList.toggle('open');
+}
+
+function closeMobileSidebar() {
+  document.getElementById('sidebar').classList.remove('mobile-open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+
+// ============================================================
+// TOAST
+// ============================================================
+
+function showToast(msg, type = 'success') {
+  const container = document.getElementById('toastContainer');
+  const icons = { success: 'fa-check-circle', error: 'fa-times-circle', warning: 'fa-exclamation-triangle', info: 'fa-info-circle' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type !== 'success' ? type : ''}`;
+  toast.innerHTML = `<i class="fa ${icons[type] || icons.success}"></i> ${msg}`;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), 3200);
+}
+
+// ============================================================
+// GLOBAL SEARCH
+// ============================================================
+
+function globalSearchFn(val) {
+  if (!val || val.length < 2) return;
+  const matches = employees.filter(e => e.name.toLowerCase().includes(val.toLowerCase()));
+  if (matches.length) { showToast(`Found ${matches.length} employee(s) matching "${val}"`, 'info'); }
+}
+
+// ============================================================
+// NAV BADGE UPDATES
+// ============================================================
+
+function updateNavBadges() {
+  const pending = getPendingCount(currentUser.id);
+  document.querySelectorAll('.nav-item[data-key="leave"] .nav-badge').forEach(el => {
+    if (pending > 0) {
+      el.textContent = pending;
+      el.style.display = 'inline';
+    } else {
+      el.style.display = 'none';
+    }
+  });
+  const badge = document.getElementById('approvalBadge');
+  if (badge) {
+    badge.textContent = pending;
+    badge.style.display = pending > 0 ? 'inline' : 'none';
+  }
+}
+
+// ============================================================
+// INIT DATA
+// ============================================================
+
+function initData() {
+  renderLeaveTypeList();
+  renderLeaveBalanceCards();
+  renderLeaveHistory();
+  renderApprovals();
+  renderDashboard();
+  renderDirectory();
+  renderMyRequests();
+  renderMyInfo();
+  updateNavBadges();
+  updateKPIs();
+  populateConfigValues();
+}
+
+// ============================================================
+// STARTUP
+// ============================================================
+
+document.addEventListener('DOMContentLoaded', function() {
+  const today = new Date().toISOString().slice(0, 10);
+  ['leaveFrom', 'leaveTo', 'drawerLeaveFrom', 'drawerLeaveTo'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = today;
+  });
+  const tomorrow = new Date();
+  tomorrow.setDate(tomorrow.getDate() + 1);
+  document.querySelectorAll('#leaveTo, #drawerLeaveTo').forEach(el => {
+    if (el) el.value = tomorrow.toISOString().slice(0, 10);
+  });
+});
+
+document.addEventListener('keydown', function(e) {
+  if (e.key === 'Escape') {
+    document.querySelectorAll('.modal-overlay.open, .drawer.open').forEach(el => {
+      el.classList.remove('open');
+    });
+    document.querySelectorAll('.drawer-overlay.open').forEach(el => {
+      el.classList.remove('open');
+    });
+  }
+});
+
+console.log('XanderSuite Leave Module loaded!');
+console.log('Users: HR (Arjun Verma), PO/Manager (Pooja Nair), Developer (Riya Sharma)');
+console.log('Riya\'s reporting manager is auto-selected as Pooja Nair');
+console.log('HR approver must be selected from the dropdown');
+console.log('Configure button is only visible to Admin (HR) users');
+</script>
+</body>
+</html>
